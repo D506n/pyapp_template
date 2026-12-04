@@ -32,12 +32,10 @@ _exclude:
   - >-
     {% if _copier_operation == 'copy' and project_name != _folder_name %}
     {{ {}['invalid'] | mandatory('Имя проекта должно совпадать с именем каталога назначения; не передавайте другое project_name.') }}
-    {% elif _copier_operation == 'copy' and install_dependencies and _copier_conf.cleanup_on_error and not _copier_conf.skip_tasks and not _copier_conf.pretend %}
-    {{ {}['invalid'] | mandatory('Для установки с сохранением файлов при ошибке повторите copier copy с флагами --trust --no-cleanup; для API задайте cleanup_on_error=False.') }}
     {% endif %}
 
 _tasks:
-  - command: [uv, sync]
+  - command: ["{{ _copier_python }}", ci/install_dependencies.py]
     when: "{{ install_dependencies and _copier_operation == 'copy' and not _copier_conf.pretend }}"
 
 project_name:

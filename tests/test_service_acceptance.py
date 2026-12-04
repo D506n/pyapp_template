@@ -58,7 +58,7 @@ class ServiceAcceptance(unittest.TestCase):
                     self.assertEqual(metadata["tool"]["uv"]["sources"]["magutils"]["rev"], "c54820bb9d782c70c6f6be52bf28860e48bfb4fb")
 
     def test_install_task_boundaries(self) -> None:
-        for mode in ("default", "no", "yes", "skip", "pretend", "failure", "guard", "missing"):
+        for mode in ("default", "no", "yes", "skip", "pretend", "failure", "cleanup", "missing"):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory(prefix="service parent ; $() ") as tmp:
                 parent = Path(tmp)
                 fake = parent / "bin"
@@ -69,12 +69,12 @@ class ServiceAcceptance(unittest.TestCase):
                 uv.chmod(0o755)
                 dest = parent / "task-service"
                 options = {} if mode == "default" else {"install_dependencies": mode != "no"}
-                kwargs = {"cleanup_on_error": mode == "guard", "skip_tasks": mode == "skip", "pretend": mode == "pretend"}
+                kwargs = {"cleanup_on_error": mode == "cleanup", "skip_tasks": mode == "skip", "pretend": mode == "pretend"}
                 old = os.environ.copy()
                 os.environ.update(PATH=str(fake) if mode != "missing" else str(parent / "absent"), UV_PROBE=str(marker))
                 try:
                     local.env.update(PATH=os.environ["PATH"], UV_PROBE=str(marker))
-                    if mode in ("failure", "guard", "missing"):
+                    if mode in ("failure", "missing"):
                         with self.assertRaises(Exception):
                             render(dest, options, **kwargs)
                     else:
@@ -83,10 +83,10 @@ class ServiceAcceptance(unittest.TestCase):
                     local.env.update(PATH=old["PATH"])
                     os.environ.clear()
                     os.environ.update(old)
-                self.assertEqual(marker.exists(), mode in ("yes", "failure"))
+                self.assertEqual(marker.exists(), mode in ("yes", "cleanup", "failure"))
                 if marker.exists():
                     self.assertEqual(json.loads(marker.read_text()), [str(dest), ["sync"]])
-                if mode in ("yes", "failure", "missing", "default", "no", "skip"):
+                if mode in ("yes", "cleanup", "failure", "missing", "default", "no", "skip"):
                     self.assertTrue((dest / "main.py").exists())
                 self.assertFalse((dest / ".git").exists())
                 self.assertFalse((dest / ".venv").exists())

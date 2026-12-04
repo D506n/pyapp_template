@@ -11,7 +11,7 @@ SQLAlchemy asyncio и Alembic, типизированные настройки �
 Установите Python 3.14 и uv, затем выполните:
 
 ```sh
-uvx --from 'copier>=9.19.1,<10' copier copy --trust --no-cleanup gh:D506n/pyapp_template my-service
+uvx --from 'copier>=9.19.1,<10' copier copy --trust gh:D506n/pyapp_template my-service
 ```
 
 Явно выберите лицензию создаваемого проекта: `MIT` или `none`. Лицензия MIT самого
@@ -23,13 +23,13 @@ uvx --from 'copier>=9.19.1,<10' copier copy --trust --no-cleanup gh:D506n/pyapp_
 (`HEAD` учитывает её незакоммиченные изменения):
 
 ```sh
-uvx --from 'copier>=9.19.1,<10' copier copy --trust --no-cleanup --vcs-ref=HEAD ./path/to/candidate ./my-service
+uvx --from 'copier>=9.19.1,<10' copier copy --trust --vcs-ref=HEAD ./path/to/candidate ./my-service
 ```
 
 Для создания проекта без интерактивного опроса передайте лицензию и ответы явно:
 
 ```sh
-uvx --from 'copier>=9.19.1,<10' copier copy --trust --no-cleanup --defaults \
+uvx --from 'copier>=9.19.1,<10' copier copy --trust --defaults \
   -d project_license=MIT -d use_http_api=true -d use_mcp=false \
   gh:D506n/pyapp_template my-service
 cd my-service
@@ -41,14 +41,18 @@ uv run main.py
 Последний вопрос «Установить зависимости сейчас?» по умолчанию выключен. Ответ «Да»
 выполняет только `uv sync` в созданном каталоге: создаёт `.venv` и настоящий `uv.lock`,
 устанавливает зависимости приложения и разработки. Для этого нужны `uv`, доступ
-к источникам зависимостей и флаги `--trust --no-cleanup`. Последний флаг сохраняет
-файлы при ошибке установки; API использует `cleanup_on_error=False`. Попытка согласиться
-на установку с включённым удалением файлов отклоняется до генерации.
+к источникам зависимостей и флаг `--trust`. Флаг `--no-cleanup` необязателен: он
+сохраняет новый каталог при ошибке установки; аналог для API — `cleanup_on_error=False`.
+Без этого флага при ошибке Copier удаляет каталог, который создал сам. Каталог,
+существовавший до запуска, Copier не удаляет.
 
 `--skip-tasks` запрещает установку даже при `install_dependencies=true`. При отказе,
 использовании defaults, update и pretend установки нет. Без согласия создаются только
-файлы. В случае неуспешного `uv sync` Copier возвращает ошибку, файлы остаются для ручного
-продолжения. Никаких shell-команд из ответов, Git init/commit и автоматических миграций.
+файлы. При ошибке запуска или неуспешном `uv sync` выводится русское сообщение,
+исходная диагностика uv сохраняется, а Copier завершается с ненулевым кодом без
+traceback установки. Если каталог остался, исправьте причину и выполните в нём
+`uv sync`; иначе повторите создание проекта. Никаких shell-команд из ответов,
+Git init/commit и автоматических миграций.
 Загрузка удалённого шаблона самим Copier требует сети.
 
 Для ручной подготовки выполните `uv lock`, затем `uv sync --locked`.
